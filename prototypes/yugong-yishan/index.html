@@ -228,17 +228,27 @@ function placeHands(st) {
   if (W3.vmTool !== tool) {
     W3.vmCarry.children.filter(c => c !== W3.vmHeap).forEach(c => W3.vmCarry.remove(c));
     W3.vmCarry.add(makeProp(HELD[tool], 0.012)); W3.vmTool = tool;
-    const at = { jiben: [-0.24, -0.4, -0.74, 0.35], biandan: [0.04, -0.44, -0.62, 0.1], cart: [0, -0.5, -1.0, 0.1], bigcart: [0, -0.6, -1.35, 0.1] }[tool];
+    const [x, y, z, pitch, yaw] = {
+      jiben: [-0.273, -0.362, -0.74, 0.182, 0],
+      biandan: [0.04, -0.44, -0.62, 0.1, 0.2],
+      cart: [-0.06, -0.48, -1.0, 0.1, Math.PI + 0.15],
+      bigcart: [-0.08, -0.61, -1.35, 0.1, Math.PI + 0.15],
+    }[tool];
     W3.vmCarry.scale.setScalar(0.55);
-    W3.vmCarry.position.set(at[0], at[1], at[2]); W3.vmCarry.rotation.set(at[3], tool === 'biandan' ? 0.2 : 0, 0);
+    W3.vmCarry.position.set(x, y, z); W3.vmCarry.rotation.set(pitch, yaw, 0);
     W3.vmHeapAt = { jiben: [0, 0.06, 0, 0.16], biandan: [0, -0.02, -0.62, 0.15], cart: [0, 0.1, 0, 0.26], bigcart: [0, 0.14, 0, 0.42] }[tool];
   }
   const f = Math.min(1, p.load / (famCap(st) * st.heir)), h = W3.vmHeapAt;
-  W3.vmHeap.visible = f > 0.01; W3.vmHeap.position.set(h[0], h[1] + f * h[3] * 0.25, h[2]); W3.vmHeap.scale.set(h[3] * Math.sqrt(f), h[3] * 0.5 * f + 0.01, h[3] * Math.sqrt(f));
+  // Start at the floor of each open container and rise to its lip.
+  const bottom = { jiben: -0.048, biandan: -0.094, cart: -0.061, bigcart: -0.101 }[tool];
+  const radius = h[3] * Math.sqrt(f);
+  W3.vmHeap.visible = f > 0.01;
+  W3.vmHeap.position.set(h[0], lerp(bottom, h[1] + h[3] * 0.25, f), h[2]);
+  W3.vmHeap.scale.set(radius, h[3] * 0.5 * f + 0.01, radius);
   const bob = p.moving ? Math.sin(p.bob * 2) * 0.012 : 0, sw = p.swingAnim;
   W3.vmHoe.scale.setScalar(0.55);
   W3.vmHoe.position.set(0.4, -0.38 + bob - sw * 0.05, -0.68);
-  W3.vmHoe.rotation.set(-0.5 - Math.sin(sw * Math.PI) * 1.1, 0.1, -0.35);
+  W3.vmHoe.rotation.set(-0.5 - Math.sin(sw * Math.PI) * 1.1, -0.74, -0.35);
   W3.vmCarry.position.y += 0;
   W3.vm.position.copy(camera.position); W3.vm.quaternion.copy(camera.quaternion);
 }
@@ -266,14 +276,28 @@ function buildFigures() {
   sc.add(new THREE.HemisphereLight(0xfff4e2, 0x8792a0, 1.25));
   const d = new THREE.DirectionalLight(0xffe6c2, 1.1); d.position.set(3, 6, 8); sc.add(d);
   const order = ['yugong', 'son', 'kid', 'bot', 'turtle', 'giant', 'zhisou', 'god', 'kuae', 'boat'];
+  // A two-row study sheet. Measure the posed silhouette including the load, pole and limbs.
   const list = order.map((k, i) => {
-    const f = new Figure(KINDS[k], 1, sc), g = f.bodyM.body.geometry; g.computeBoundingBox();
-    const b = g.boundingBox, size = Math.max(b.max.y - Math.min(0, b.min.y), (b.max.z - b.min.z) * 0.8, b.max.x - b.min.x);
-    const s = 2.2 / size, x = -12.15 + i * 2.7;
-    f.begin(); f.add(x, 0, 0, 0.55, s, 0.6, 0.6, true, 0); f.end();
-    return { name: KINDS[k].name + (k === 'son' ? '' : ''), x };
+    const f = new Figure(KINDS[k], 1, sc);
+    const yaw = { boat: 1.04, yugong: .52, giant: -.32, turtle: .65, kid: .476, zhisou: .57, son: .24 }[k] ?? .34;
+    const pose = (x, y, s) => { f.begin(); f.add(x, y, 0, yaw, s, .6, .48, true, 0); f.end(); };
+    pose(0, 0, 1);
+    const box = new THREE.Box3(), v = new THREE.Vector3(), m = new THREE.Matrix4();
+    for (const mesh of [f.bodyM, f.armM, f.legM, f.loadM]) {
+      if (!mesh) continue;
+      const pos = mesh.body.geometry.attributes.position;
+      for (let j = 0; j < mesh.body.count; j++) {
+        mesh.body.getMatrixAt(j, m);
+        for (let t = 0; t < pos.count; t++) box.expandByPoint(v.fromBufferAttribute(pos, t).applyMatrix4(m));
+      }
+    }
+    const size = box.getSize(v), scale = Math.min(207 / size.y, 220 / size.x);
+    const x = (i % 5 - 2) * 245, y = i < 5 ? 49 : -242;
+    pose(x - scale * (box.max.x + box.min.x) / 2, y - scale * box.min.y, scale);
+    return { name: KINDS[k].name, x, y };
   });
-  const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 200); cam.position.set(0, 2.2, 21); cam.lookAt(0, 1.0, 0);
+  const cam = new THREE.OrthographicCamera(-W/2, W/2, H/2, -H/2, .1, 3000);
+  cam.position.set(0, 124, 1000); cam.lookAt(0, 0, 0);
   return { sc, cam, list };
 }
 
@@ -286,7 +310,7 @@ const scenes = {
       renderer.render(figWorld.sc, figWorld.cam); ctx.clearRect(0, 0, W, H);
       W3.camera = figWorld.cam;
       txt('全部人物', W / 2, 60, 30, INK, 'center', KAI, true);
-      for (const f of figWorld.list) { const s = project(f.x, -0.55, 0); txt(f.name, s.x, s.y, 16, INK, 'center', KAI, true); }
+      for (const f of figWorld.list) { const s = project(f.x, f.y - 47, 0); txt(f.name, s.x, s.y, 21, INK, 'center', KAI, true); }
       W3.camera = camera;
     },
   },

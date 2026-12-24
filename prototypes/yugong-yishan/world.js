@@ -300,7 +300,7 @@ function buildWorld() {
   W3.vm = new THREE.Group(); W3.vmScene.add(W3.vm);
   W3.vmHoe = new THREE.Group(); W3.vmHoe.add(makeProp(HELD.hoe, 0.012)); W3.vm.add(W3.vmHoe);
   W3.vmCarry = new THREE.Group(); W3.vm.add(W3.vmCarry);
-  W3.vmHeap = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 5), new THREE.MeshLambertMaterial({ color: PAL.soil, flatShading: true }));
+  W3.vmHeap = carriedSoil();
   W3.vmCarry.add(W3.vmHeap);
   W3.vmTool = '';
   return scene;

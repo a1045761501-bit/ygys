@@ -1,0 +1,64 @@
+time	2026-12-21 16:29:33
+keep	lines	0	pinned	0
+briefword	3D	shown	evidence/play.png
+checklist	L1	pass	evidence/title.png	Look: 水墨山水 *(provisional)*。	水墨：宣纸底和纸纹、雾里一层层淡下去的远山、墨线描边的山和树；里程碑盖朱红印章（hud.js seal），山的墨线重描（index.html:216 一带 outlinePulse）
+checklist	L2	pass	evidence/figures.png	References: 扫月球 Moon Sweepers（从一把牙刷到载具和自动化的升级梯度）、草丛找针 Find The Needle（在巨物面前徒手开干，进度在场景里看得见）、抽水类（来回运送就是瓶颈）*(inferred (strong))*	升级阶梯从箕畚到龙伯国巨人（sim.js:326 起的摊子各项）；进度在场景里看得见：山上的挖痕（sim.js:294）、山整体变矮（index.html:216）；来回运送是瓶颈：往返时间写在左上角（hud.js:87）
+checklist	L3	pass	index.html:252	View: 3D · Camera: 第一人称，鼠标转视角；不做走路时的镜头晃动，免得晕 3D *(guessed)*	3D 第一人称：镜头在眼睛高度，鼠标（锁定指针）或方向键转头（index.html:253，sim.js playerStep），走路时镜头不起伏（index.html:252）；evidence/play.png 是第一人称画面
+checklist	F1	pass	sim.js:294	第一人称挖山：土挖得快，石头挖得慢，越往下越硬（表土 → 碎石 → 青石），每一下都有碎裂效果和声音；山体真的被挖下去，剪影越来越矮	每一下挖在山上留坑（sim.js:294），土块飞起（sim.js:296），表土/碎石/青石越来越硬、没工具时只能一点点抠并有提示（sim.js:42，sim.js:297，hud.js:137）；山按已移的土整体变矮（sim.js:386，index.html:216）。挖土声在 index.html:128，声音本身没听过
+checklist	F2	pass	sim.js:307	挑担往返渤海：一担一担地计数，「功」随之跳涨；往返按「年」计，日历和愚公的岁数一起走	E 在海边或渠边倒土，一担一担计入已移，并按担数加功（sim.js:128）；往返时间按年显示（hud.js:87），日历、当家年数和岁数随时间走（hud.js:84，sim.js:50）
+checklist	F3	pass	sim.js:326	三类升级：工具（箕畚 → 扁担 → 独轮车 …）、运法（修路、开渠）、帮手。价格逐次上涨，按钮上写清能多加多少；屏幕上一直显示「已移 / 下一个目标」，大数字用万、亿、兆	摊子分工具、运法、帮手三列（sim.js:326 起）；帮手每多一位贵 costGrowth 倍（sim.js:53）；每项写明加多少（sim.js:338）；顶部一直有已移和下一个目标（hud.js:91，hud.js:93）；大数用万、亿、兆（sim.js:451）
+checklist	F4	pass	sim.js:142	帮手自己往返 *(provisional)*：邻家小孩 → 偃师机关人 → 巨鳌 → 龙伯国巨人。每一担都能在路上看到，堵住了有标记，修好路后能看着它疏通	邻家小孩、偃师机关人、巨鳌、龙伯国巨人各自往返（sim.js:142 起），挑着土时身上画出土（index.html:179）；路上人数超过路能容的就变慢（sim.js:394）并立起“堵”牌（index.html:209）；修路后能容更多人，牌子撤掉（sim.js:331）
+checklist	F5	pass	hud.js:174	三个机器人子孙（会标明是机器人）分工接力，按键给他们派活 *(provisional)*	三个子孙头顶标着“机器人”（hud.js:174），左下角也写明；按 1/2/3 在挑担、垦壤、叩石之间换（index.html:325）；垦壤往土堆里加土、挑担的先取土堆（sim.js:213，sim.js:219）
+checklist	F6	pass	sim.js:346	代代传承 *(provisional)*：传位按钮上显示能拿到的祖传加成；关掉游戏再回来，会显示这段时间一家人又挑了多少担	传位按钮写着传前传后的祖传加成倍数（sim.js:346）；传位规则在 sim.js:366；重新打开会说“你不在的 N 分钟里，一家人又挑了多少担”（sim.js:488）
+checklist	F7	pass	sim.js:14	智叟和山神 *(guessed)*：智叟的风凉话随着进度越来越短；山神惶恐值涨满时，夸娥氏二子把山背走	智叟的话按里程碑一句比一句短，最后亡以应（sim.js:14，sim.js:411）；惶恐满了进结局（sim.js:435），夸娥氏二子落下把两座山背走（index.html:193，index.html:219）。结局没有截图
+checklist	M1	pass	sim.js:88	晨雾里，你站在太形山脚，手里一只箕畚，三个机器人子孙站在身边。左键叩石垦壤，土块一层层碎开，飞进筐里。筐满了，就顺着下坡小路挑向渤海，日历从春走到冬。第一担倒进海里，水面荡开一圈，屏幕上显示「已移 1 担」，路边的智叟冷笑一句。回到山脚，用挣来的「功」换一根扁担，再给子孙派活。快满一分钟时，邻家小孩跳出来帮忙，自己来回挑土。这时你第一次看到，自己没动手，山也在矮下去。*(guessed)*	晨雾（world.js:233）；开局一只箕畚、三个机器人子孙在山脚（sim.js:88）；挖的土飞起、进筐（sim.js:296）；倒海水面起圈（world.js:335）；第一担后智叟冷笑（sim.js:312）；扁担 3 功，第一趟加子孙挑回的就够；50 秒时京城氏遗男来帮忙（sim.js:402），自己往返，山的高度随之下降
+checklist	C1	not_assessed	sim.js:42	不会失败 *(provisional)*，难在「慢」： - 第 2–3 分钟：靠人力挑一趟就是一年，进度几乎不动，逼你在扁担、独轮车、修路之间挑一样最能缩短往返的。 - 第 6–8 分钟：表土挖完，露出碎石和青石，工具不升级就挖不动，石头上会写明需要什么工具。 - 之后每个阶段，帮手和运法都涨一个量级。 - 愚公会变老：到一百岁时可以把扁担传给下一代，下一代带着祖传加成从头再挖，而且挖得更快。 *(guessed)*	没有失败；碎石、青石要铁锸、锤凿，石头上写明（hud.js:137）；满十年可传位（sim.js:51）。但“第 2–3 分钟”“第 6–8 分钟”这些时间点要看实际玩的节奏，截图和代码都证明不了，要你玩过才知道
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/159.0.0.0
+console	play	1142	[.WebGL-0x10c00b33000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	play
+digits	log	19px "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif	tabular	0
+digits	log	bold 22px "Kaiti SC", STKaiti, KaiTi, BiauKai, "Songti SC", serif	tabular	0
+digits	log	17px "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif	tabular	0
+digits	log	bold 28px "Kaiti SC", STKaiti, KaiTi, BiauKai, "Songti SC", serif	tabular	0
+digits	log	16px "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif	tabular	0
+digits	log	15px "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif	tabular	0
+digits	log	bold 26px "Kaiti SC", STKaiti, KaiTi, BiauKai, "Songti SC", serif	tabular	0
+digits	log	bold 19px "Kaiti SC", STKaiti, KaiTi, BiauKai, "Songti SC", serif	tabular	0
+measure	step-time	play	0.038	5.300	284
+lane	play	stop	4.7	925
+console	play	0	[.WebGL-0x10c00b33000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x10c00b33000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	30,25,219,46	27.0	12.22	inside	第一代 · 愚公 · 90 岁
+text	play	canvas	29,55,229,71	20.0	12.22	inside	第 1 年 · 春　当家 0/10 年
+text	play	canvas	29,81,192,97	20.0	12.22	inside	挑一趟往返：约 1.4 年
+text	play	canvas	590,25,695,50	34.4	12.22	inside	已移 0 担
+text	play	canvas	641,71,861,87	18.9	12.22	inside	下一个目标：十担（还差 10 担）
+text	play	canvas	641,91,810,106	17.7	6.59	inside	太形、王屋尚高 1.00 万 仞
+text	play	canvas	1006,26,1049,48	31.9	12.22	inside	功 0
+text	play	canvas	1004,57,1134,73	20.0	12.22	inside	全家一年挑 1.4 担
+text	play	canvas	1005,81,1122,97	20.0	6.59	inside	还没有祖传加成
+text	play	canvas	1212,135,1243,151	20.9	12.22	inside	山神
+text	play	canvas	1211,155,1243,170	20.9	12.22	inside	惶恐
+text	play	canvas	1217,426,1236,438	20.0	12.22	inside	0%
+text	play	canvas	28,563,246,578	18.9	6.59	inside	子孙（机器人）· 按 1 2 3 换活
+text	play	canvas	31,593,37,606	23.3	12.22	inside	1
+text	play	canvas	54,593,147,610	22.4	12.22	inside	长子　挑担
+text	play	canvas	189,594,276,608	17.7	6.59	inside	自己挑去渤海
+text	play	canvas	30,621,39,634	23.3	12.22	inside	2
+text	play	canvas	54,621,147,638	22.4	12.22	inside	次子　挑担
+text	play	canvas	189,622,276,636	17.7	6.59	inside	自己挑去渤海
+text	play	canvas	31,649,39,662	23.3	12.22	inside	3
+text	play	canvas	54,649,147,665	22.4	12.22	inside	长孙　垦壤
+text	play	canvas	186,650,276,664	17.7	6.59	inside	往土堆里挖土
+text	play	canvas	30,680,217,694	17.7	6.59	inside	山脚土堆 1.1 担　土层：表土
+text	play	canvas	984,678,1174,693	18.9	12.22	inside	路：羊肠小道　路上 2/8 人
+text	play	canvas	625,384,655,399	18.9	11.29	inside	表土
+text	play	canvas	487,677,578,693	20.0	12.22	inside	筐里 1 / 1 担
+text	play	canvas	508,626,773,644	22.4	12.22	inside	筐满了：顺着路往东，挑到渤海
+text	play	canvas	605,317,675,333	18.9	11.29	inside	渤海 97 步
+screen	play	drawn
+shot	play	prototypes/yugong-yishan/evidence/play.png
+responds	changed	4

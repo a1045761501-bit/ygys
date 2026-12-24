@@ -1,0 +1,89 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/159.0.0.0"
+time: "2026-12-21 16:29:33"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Look: 水墨山水 *(provisional)*。"
+  - id: L2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "References: 扫月球 Moon Sweepers（从一把牙刷到载具和自动化的升级梯度）、草丛找针 Find The Needle（在巨物面前徒手开干，进度在场景里看得见）、抽水类（来回运送就是瓶颈）*(inferred (strong))*"
+  - id: L3
+    result: pass
+    evidence: "index.html:252"
+    item: "View: 3D · Camera: 第一人称，鼠标转视角；不做走路时的镜头晃动，免得晕 3D *(guessed)*"
+  - id: F1
+    result: pass
+    evidence: "sim.js:294"
+    item: "第一人称挖山：土挖得快，石头挖得慢，越往下越硬（表土 → 碎石 → 青石），每一下都有碎裂效果和声音；山体真的被挖下去，剪影越来越矮"
+  - id: F2
+    result: pass
+    evidence: "sim.js:307"
+    item: "挑担往返渤海：一担一担地计数，「功」随之跳涨；往返按「年」计，日历和愚公的岁数一起走"
+  - id: F3
+    result: pass
+    evidence: "sim.js:326"
+    item: "三类升级：工具（箕畚 → 扁担 → 独轮车 …）、运法（修路、开渠）、帮手。价格逐次上涨，按钮上写清能多加多少；屏幕上一直显示「已移 / 下一个目标」，大数字用万、亿、兆"
+  - id: F4
+    result: pass
+    evidence: "sim.js:142"
+    item: "帮手自己往返 *(provisional)*：邻家小孩 → 偃师机关人 → 巨鳌 → 龙伯国巨人。每一担都能在路上看到，堵住了有标记，修好路后能看着它疏通"
+  - id: F5
+    result: pass
+    evidence: "hud.js:174"
+    item: "三个机器人子孙（会标明是机器人）分工接力，按键给他们派活 *(provisional)*"
+  - id: F6
+    result: pass
+    evidence: "sim.js:346"
+    item: "代代传承 *(provisional)*：传位按钮上显示能拿到的祖传加成；关掉游戏再回来，会显示这段时间一家人又挑了多少担"
+  - id: F7
+    result: pass
+    evidence: "sim.js:14"
+    item: "智叟和山神 *(guessed)*：智叟的风凉话随着进度越来越短；山神惶恐值涨满时，夸娥氏二子把山背走"
+  - id: M1
+    result: pass
+    evidence: "sim.js:88"
+    item: "晨雾里，你站在太形山脚，手里一只箕畚，三个机器人子孙站在身边。左键叩石垦壤，土块一层层碎开，飞进筐里。筐满了，就顺着下坡小路挑向渤海，日历从春走到冬。第一担倒进海里，水面荡开一圈，屏幕上显示「已移 1 担」，路边的智叟冷笑一句。回到山脚，用挣来的「功」换一根扁担，再给子孙派活。快满一分钟时，邻家小孩跳出来帮忙，自己来回挑土。这时你第一次看到，自己没动手，山也在矮下去。*(guessed)*"
+  - id: C1
+    result: not_run
+    mark: not assessed
+    why: "没有失败；碎石、青石要铁锸、锤凿，石头上写明（hud.js:137）；满十年可传位（sim.js:51）。但“第 2–3 分钟”“第 6–8 分钟”这些时间点要看实际玩的节奏，截图和代码都证明不了，要你玩过才知道"
+    evidence: "sim.js:42"
+    item: "不会失败 *(provisional)*，难在「慢」： - 第 2–3 分钟：靠人力挑一趟就是一年，进度几乎不动，逼你在扁担、独轮车、修路之间挑一样最能缩短往返的。 - 第 6–8 分钟：表土挖完，露出碎石和青石，工具不升级就挖不动，石头上会写明需要什么工具。 - 之后每个阶段，帮手和运法都涨一个量级。 - 愚公会变老：到一百岁时可以把扁担传给下一代，下一代带着祖传加成从头再挖，而且挖得更快。 *(guessed)*"
+measures:
+  - id: step-time
+    value: 5.300
+    unit: ms
+    by: browser
+    detail: "mean 0.038 ms, slowest 5.300 ms, 284 steps"

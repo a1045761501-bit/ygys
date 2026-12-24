@@ -1,0 +1,406 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 从一只箕畚挖到请来神话帮手，看着山一点点矮下去，这种由小到大的荒诞感能不能撑满一局？ -->
+<!-- Date: 2026-12-21 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>愚公移山</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #3a2e24; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  #frame { position: relative; margin: 0 auto; box-shadow: 0 0 0 6px #5b4632, 0 0 40px rgba(0,0,0,0.6); }
+  #frame canvas, #paper { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #paper { pointer-events: none; mix-blend-mode: multiply; opacity: 0.6; background-size: 256px 256px; }
+</style>
+</head>
+<body>
+<div id="frame"><canvas id="gl"></canvas><div id="paper"></div><canvas id="game"></canvas></div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size of the HUD
+const PIXEL = false;
+const FONT = '"Songti SC","STSong","Noto Serif CJK SC",serif';
+const TITLE = '愚公移山';
+const CONTROLS = ['W A S D：走　鼠标：看　Shift：跑', '左键 或 空格：挖土', 'E：在海边、渠边倒土；在摊子上买东西', '1 2 3：给三个子孙换活', '方向键：转头（不用鼠标也能玩）', 'P：暂停　M：静音']; // shown on the title screen
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+let scene, state;
+
+// ---- Screen: a 16:9 frame, the 3D view under a paper grain, the HUD on top ------------------
+const frameEl = document.getElementById('frame');
+const glCanvas = document.getElementById('gl');
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let renderer = null;
+function fit() { // fills the window at any size and pixel ratio
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  const r = s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  frameEl.style.width = Math.round(W * s) + 'px'; frameEl.style.height = Math.round(H * s) + 'px';
+  frameEl.style.top = Math.max(0, Math.floor((innerHeight - H * s) / 2)) + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true;
+  if (renderer) renderer.setSize(Math.round(W * s), Math.round(H * s), false);
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored; the mouse looks and digs ---
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+const mouse = { dx: 0, dy: 0, x: -1, y: -1, click: false };
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Tab') e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) { down.add('Mouse0'); hit.add('Mouse0'); mouse.click = true; }
+  const r = canvas.getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width * W; mouse.y = (e.clientY - r.top) / r.height * H;
+});
+addEventListener('mouseup', e => { if (e.button === 0) down.delete('Mouse0'); });
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement === frameEl) { mouse.dx += e.movementX; mouse.dy += e.movementY; }
+  const r = canvas.getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width * W; mouse.y = (e.clientY - r.top) / r.height * H;
+});
+addEventListener('blur', () => down.clear());
+let releasing = false;
+function lockPointer() { if (document.pointerLockElement !== frameEl && frameEl.requestPointerLock) { const p = frameEl.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } }
+function releasePointer() { if (document.pointerLockElement) { releasing = true; document.exitPointerLock(); } }
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement && !releasing && scene === 'play' && state && !state.shop.open && !state.ending) scene = 'pause';
+  releasing = false;
+});
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination);
+    const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0);
+    let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
+    audio = { ac, out, noise: buf };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'square', vol = 0.3, slide) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+function noise(dur, freq, q, vol, type = 'bandpass', slide) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, src = audio.ac.createBufferSource(), f = audio.ac.createBiquadFilter(), g = audio.ac.createGain();
+  src.buffer = audio.noise; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if (slide) f.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(audio.out); src.start(t, (t * 7.3) % 0.5); src.stop(t + dur);
+}
+const PENTA = [392, 440, 523, 587, 659, 784]; let coinN = 0;
+const sfx = { // the game's sounds, all made here: earth, stone, water, a plucked string, a seal
+  dig: () => { noise(0.14, 520, 1.2, 0.5); tone(105, 0.12, 'sine', 0.35, 60); },
+  clink: () => { tone(1480, 0.09, 'triangle', 0.18); noise(0.06, 3200, 3, 0.25); },
+  whiff: () => noise(0.08, 900, 0.8, 0.08),
+  splash: () => noise(0.6, 1800, 0.7, 0.45, 'lowpass', 260),
+  coin: () => tone(PENTA[coinN++ % PENTA.length], 0.5, 'triangle', 0.16),
+  buy: () => { tone(523, 0.3, 'triangle', 0.18); setTimeout(() => tone(784, 0.45, 'triangle', 0.16), 90); },
+  deny: () => tone(140, 0.16, 'square', 0.1),
+  open: () => tone(392, 0.35, 'triangle', 0.14),
+  seal: () => { tone(72, 0.35, 'sine', 0.55, 50); noise(0.18, 700, 0.9, 0.35); },
+  god: () => { tone(55, 1.4, 'sawtooth', 0.08, 48); tone(82, 1.2, 'sine', 0.15); },
+};
+</script>
+<script src="art.js"></script>
+<script src="world.js"></script>
+<script src="sim.js"></script>
+<script src="hud.js"></script>
+<script>
+'use strict';
+// ---- Rendering ----------------------------------------------------------------------------
+renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: !CHEAP });
+renderer.setPixelRatio(CHEAP ? 0.5 : Math.min(devicePixelRatio || 1, 2));
+fit();
+document.getElementById('paper').style.backgroundImage = `url(${paperDataURL()})`;
+const scene3 = buildWorld();
+const camera = new THREE.PerspectiveCamera(72, W / H, 0.05, 4000); W3.camera = camera;
+setRoad(0);
+let saved = null, confirmR = false, lastDraw = 0, titleT = 0;
+
+function newGame(save) {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = newState();
+  resetMountain(W3.taixing); resetMountain(W3.wangwu);
+  W3.taixing.group.position.set(W3.taixing.cx, 0, W3.taixing.cz); W3.wangwu.group.position.set(W3.wangwu.cx, 0, W3.wangwu.cz);
+  setRoad(0); setCanal(0); syncAgents(state);
+  if (save) loadSave(state, save);
+  W3.taixing.group.scale.y = W3.wangwu.group.scale.y = state.H;
+}
+function reset() { newGame(null); } // the starter's name for a fresh run
+
+/** Put every figure, the pile, the jam signs and the boats where the state says. */
+function placeFigures(st, t) {
+  const F = W3.figs;
+  const busy = a => a.st === 'load' || a.st === 'ken' || a.st === 'kou';
+  const walk = (fig, arr, scale) => {
+    fig.begin();
+    for (const a of arr) {
+      const b = busy(a), ph = b ? t * 7 + a.i : a.phase;
+      fig.add(a.x, a.y, a.z, a.yaw, scale, ph, b ? 0.7 : a.st === 'dump' ? 0.2 : 1, a.carry > 0, b ? 0.3 + 0.25 * Math.sin(ph) : 0.05);
+    }
+    fig.end();
+  };
+  walk(F.son, st.agents.son, 1); walk(F.kid, st.agents.kid, 1); walk(F.bot, st.agents.bot, 1);
+  walk(F.turtle, st.agents.turtle, 1.3); walk(F.giant, st.agents.giant, 10);
+  F.zhisou.begin(); F.zhisou.add(50, groundH(50, 27), 27, Math.PI, 1.1, 0, 0, false, 0); F.zhisou.end();
+  F.god.begin();
+  const godOn = st.godT > 0 || (st.ending && st.ending.t < 9);
+  if (godOn) {
+    const gy = mountainH(W3.taixing, 8, -110), shake = Math.sin(t * 40) * 0.08;
+    const flee = st.ending ? Math.max(0, st.ending.t - 5) * 30 : 0;
+    F.god.add(8 + shake, gy + flee, -110, shake * 2, 9, 0, 0, false, 0);
+  }
+  F.god.end();
+  F.kuae.begin();
+  if (st.ending && st.ending.t > 4.5) {
+    const k = smooth(4.5, 9.5, st.ending.t), lift = smooth(10.5, 17, st.ending.t);
+    F.kuae.add(8 + lift * 260, lerp(500, 0, k) + lift * 40, -175 - lift * 60, 0.3 + lift * 1.2, 52, t, lift, false, 0);
+    F.kuae.add(-125 - lift * 200, lerp(600, 0, k) + lift * 40, -230 - lift * 240, -0.4 - lift * 2.6, 48, t + 1, lift, false, 0);
+  }
+  F.kuae.end();
+  F.boat.begin();
+  if (st.canal > 0) {
+    const s0 = sDock(st);
+    for (const b of st.boats) {
+      const s = s0 + b.u * (PATH_LEN + 12 - s0), sc = Math.min(s, PATH_LEN), p = pathPoint(sc, CANAL_LAT);
+      const x = p.x + p.dx * (s - sc), z = p.z + p.dz * (s - sc);
+      F.boat.add(x, Math.max(groundH(x, z) + 0.1, SEA_Y + 0.05), z, Math.atan2(p.dx * b.dir, p.dz * b.dir), 1, 0, 0, b.dir > 0, 0);
+    }
+  }
+  F.boat.end();
+  const pv = st.pile > 0.05; W3.pile.visible = pv;
+  if (pv) W3.pile.scale.setScalar(Math.min(1.8, 0.3 + Math.sqrt(st.pile) / 5));
+  W3.jams.forEach((j, i) => { j.visible = st.jam < 1 && !st.ending; j.rotation.z = Math.sin(t * 3 + i) * 0.06; });
+}
+
+/** Where the mountains are: lower as soil moves, carried off by 夸娥氏二子 at the end. */
+function placeMountains(st, dt) {
+  const tx = W3.taixing, ww = W3.wangwu;
+  const target = st.H;
+  for (const m of [tx, ww]) m.group.scale.y += (target - m.group.scale.y) * Math.min(1, dt * 1.5);
+  if (st.ending && st.ending.t > 10.5) {
+    const lift = smooth(10.5, 17, st.ending.t);
+    tx.group.position.set(tx.cx + lift * 260, lift * 60, tx.cz - lift * 60);
+    ww.group.position.set(ww.cx - lift * 200, lift * 60, ww.cz - lift * 240);
+  }
+  for (const m of [tx, ww]) { m.uOut.value = m.outline * (1 + 2.5 * st.outlinePulse); refreshMountain(m, st.t); }
+}
+
+/** The held tools in the first-person view: the hoe on the right, what carries the soil below. */
+function placeHands(st) {
+  const p = st.p, tool = st.tools.bigcart ? 'bigcart' : st.tools.cart ? 'cart' : st.tools.biandan ? 'biandan' : 'jiben';
+  if (W3.vmTool !== tool) {
+    W3.vmCarry.children.filter(c => c !== W3.vmHeap).forEach(c => W3.vmCarry.remove(c));
+    W3.vmCarry.add(makeProp(HELD[tool], 0.012)); W3.vmTool = tool;
+    const at = { jiben: [-0.24, -0.4, -0.74, 0.35], biandan: [0.04, -0.44, -0.62, 0.1], cart: [0, -0.5, -1.0, 0.1], bigcart: [0, -0.6, -1.35, 0.1] }[tool];
+    W3.vmCarry.scale.setScalar(0.55);
+    W3.vmCarry.position.set(at[0], at[1], at[2]); W3.vmCarry.rotation.set(at[3], tool === 'biandan' ? 0.2 : 0, 0);
+    W3.vmHeapAt = { jiben: [0, 0.06, 0, 0.16], biandan: [0, -0.02, -0.62, 0.15], cart: [0, 0.1, 0, 0.26], bigcart: [0, 0.14, 0, 0.42] }[tool];
+  }
+  const f = Math.min(1, p.load / (famCap(st) * st.heir)), h = W3.vmHeapAt;
+  W3.vmHeap.visible = f > 0.01; W3.vmHeap.position.set(h[0], h[1] + f * h[3] * 0.25, h[2]); W3.vmHeap.scale.set(h[3] * Math.sqrt(f), h[3] * 0.5 * f + 0.01, h[3] * Math.sqrt(f));
+  const bob = p.moving ? Math.sin(p.bob * 2) * 0.012 : 0, sw = p.swingAnim;
+  W3.vmHoe.scale.setScalar(0.55);
+  W3.vmHoe.position.set(0.4, -0.38 + bob - sw * 0.05, -0.68);
+  W3.vmHoe.rotation.set(-0.5 - Math.sin(sw * Math.PI) * 1.1, 0.1, -0.35);
+  W3.vmCarry.position.y += 0;
+  W3.vm.position.copy(camera.position); W3.vm.quaternion.copy(camera.quaternion);
+}
+
+function aimCamera(st) {
+  const p = st.p;
+  if (st.ending) { // turn to watch the mountains go
+    const want = Math.atan2(-(-40 - p.x), -(-150 - p.z));
+    p.yaw += ((want - p.yaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.02; p.pitch += (0.32 - p.pitch) * 0.02;
+  }
+  camera.position.set(p.x, p.y, p.z); // no bob or sway while walking: kind to motion sickness
+  camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+}
+
+function render3D(withHands) {
+  renderer.autoClear = true;
+  renderer.render(scene3, camera);
+  if (withHands) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(W3.vmScene, camera); renderer.autoClear = true; }
+}
+
+// ---- The figures scene: every unit and figure side by side, its name under it ----------------
+let figWorld = null;
+function buildFigures() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(PAL.paper);
+  sc.add(new THREE.HemisphereLight(0xfff4e2, 0x8792a0, 1.25));
+  const d = new THREE.DirectionalLight(0xffe6c2, 1.1); d.position.set(3, 6, 8); sc.add(d);
+  const order = ['yugong', 'son', 'kid', 'bot', 'turtle', 'giant', 'zhisou', 'god', 'kuae', 'boat'];
+  const list = order.map((k, i) => {
+    const f = new Figure(KINDS[k], 1, sc), g = f.bodyM.body.geometry; g.computeBoundingBox();
+    const b = g.boundingBox, size = Math.max(b.max.y - Math.min(0, b.min.y), (b.max.z - b.min.z) * 0.8, b.max.x - b.min.x);
+    const s = 2.2 / size, x = -12.15 + i * 2.7;
+    f.begin(); f.add(x, 0, 0, 0.55, s, 0.6, 0.6, true, 0); f.end();
+    return { name: KINDS[k].name + (k === 'son' ? '' : ''), x };
+  });
+  const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 200); cam.position.set(0, 2.2, 21); cam.lookAt(0, 1.0, 0);
+  return { sc, cam, list };
+}
+
+// ---- Scenes ----------------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      figWorld = figWorld || buildFigures();
+      renderer.render(figWorld.sc, figWorld.cam); ctx.clearRect(0, 0, W, H);
+      W3.camera = figWorld.cam;
+      txt('全部人物', W / 2, 60, 30, INK, 'center', KAI, true);
+      for (const f of figWorld.list) { const s = project(f.x, -0.55, 0); txt(f.name, s.x, s.y, 16, INK, 'center', KAI, true); }
+      W3.camera = camera;
+    },
+  },
+  title: {
+    update(dt) {
+      titleT += dt; updateFx(dt, titleT);
+      if (pressed('KeyN') && saved) { clearSave(); saved = null; newGame(null); scene = 'play'; return; }
+      if (pressed('Enter') || pressed('Space') || (pressed('Mouse0'))) { newGame(saved); saved = null; scene = 'play'; lockPointer(); }
+    },
+    draw() {
+      const a = titleT * 0.05;
+      camera.position.set(40 + Math.sin(a) * 10, 10 + Math.sin(a * 0.7) * 2, 28 + Math.cos(a) * 4);
+      camera.lookAt(-4, 24, -80);
+      placeFigures(state, titleT); placeMountains(state, 1 / 60);
+      render3D(false); ctx.clearRect(0, 0, W, H);
+      drawTitle(saved);
+    },
+  },
+  play: {
+    update(dt) {
+      const st = state;
+      if (st.shop.open) {
+        const items = shopItems(st), n = items.length;
+        if (pressed('Escape') || pressed('Tab')) { closeShop(st); lockPointer(); hit.delete('Escape'); }
+        if (pressed('ArrowDown') || pressed('KeyS')) st.shop.sel = (st.shop.sel + 1) % n;
+        if (pressed('ArrowUp') || pressed('KeyW')) st.shop.sel = (st.shop.sel + n - 1) % n;
+        if (pressed('ArrowRight') || pressed('KeyD')) { const c = items[st.shop.sel].col; const j = items.findIndex(i => i.col === Math.min(3, c + 1)); if (j >= 0) st.shop.sel = j; }
+        if (pressed('ArrowLeft') || pressed('KeyA')) { const c = items[st.shop.sel].col; const j = items.findIndex(i => i.col === Math.max(0, c - 1)); if (j >= 0) st.shop.sel = j; }
+        if (pressed('Enter') || pressed('Space')) buyItem(st, items[st.shop.sel]);
+        st.shop.hover = -1;
+        for (const r of hudRows) if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) st.shop.hover = r.idx;
+        if (mouse.click && st.shop.hover >= 0) { st.shop.sel = st.shop.hover; buyItem(st, items[st.shop.hover]); }
+        if (!st.shop.open && !st.ending) lockPointer();
+      } else if (!st.ending) {
+        if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; releasePointer(); return; }
+        for (let i = 0; i < 3; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) {
+          st.jobs[i] = JOB_ORDER[(JOB_ORDER.indexOf(st.jobs[i]) + 1) % 3]; st.jobsTouched = true; sfx.open();
+        }
+        if (mouse.click && document.pointerLockElement !== frameEl) lockPointer();
+      }
+      mouse.click = false;
+      simStep(st, dt); updateFx(dt, st.t);
+      if (st.ending && st.ending.t > 19.5) { scene = 'results'; releasePointer(); clearSave(); }
+    },
+    draw() {
+      const st = state;
+      aimCamera(st); placeMountains(st, 1 / 60); placeFigures(st, st.t); placeHands(st);
+      render3D(!st.ending); ctx.clearRect(0, 0, W, H);
+      if (st.ending) drawFloating(st);
+      else { drawHUD(st); if (st.shop.open) drawShop(st); }
+    },
+  },
+  pause: {
+    update() {
+      if (pressed('KeyP') || pressed('Escape') || pressed('Mouse0')) { scene = 'play'; confirmR = false; lockPointer(); return; }
+      if (pressed('KeyR')) { if (confirmR) { clearSave(); newGame(null); scene = 'play'; confirmR = false; } else confirmR = true; }
+      mouse.click = false;
+    },
+    draw() { scenes.play.draw(); drawPause(confirmR); },
+  },
+  results: {
+    update(dt) {
+      state.ending.t += dt; updateFx(dt, state.t);
+      if (pressed('Enter')) { newGame(null); scene = 'play'; lockPointer(); }
+    },
+    draw() {
+      const st = state;
+      aimCamera(st); placeMountains(st, 1 / 60); placeFigures(st, st.t);
+      render3D(false); ctx.clearRect(0, 0, W, H);
+      drawResults(st, st.t);
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+addEventListener('pagehide', () => { if (state && scene !== 'title') saveGame(state); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && state && scene !== 'title') saveGame(state); });
+saved = readSave();
+reset();
+scene = params.get('scene') || 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

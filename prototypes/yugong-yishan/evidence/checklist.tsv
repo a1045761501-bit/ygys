@@ -1,0 +1,12 @@
+L1	pass	evidence/title.png	水墨：宣纸底和纸纹、雾里一层层淡下去的远山、墨线描边的山和树；里程碑盖朱红印章（hud.js seal），山的墨线重描（index.html:216 一带 outlinePulse）
+L2	pass	evidence/figures.png	升级阶梯从箕畚到龙伯国巨人（sim.js:326 起的摊子各项）；进度在场景里看得见：山上的挖痕（sim.js:294）、山整体变矮（index.html:216）；来回运送是瓶颈：往返时间写在左上角（hud.js:87）
+L3	pass	index.html:252	3D 第一人称：镜头在眼睛高度，鼠标（锁定指针）或方向键转头（index.html:253，sim.js playerStep），走路时镜头不起伏（index.html:252）；evidence/play.png 是第一人称画面
+F1	pass	sim.js:294	每一下挖在山上留坑（sim.js:294），土块飞起（sim.js:296），表土/碎石/青石越来越硬、没工具时只能一点点抠并有提示（sim.js:42，sim.js:297，hud.js:137）；山按已移的土整体变矮（sim.js:386，index.html:216）。挖土声在 index.html:128，声音本身没听过
+F2	pass	sim.js:307	E 在海边或渠边倒土，一担一担计入已移，并按担数加功（sim.js:128）；往返时间按年显示（hud.js:87），日历、当家年数和岁数随时间走（hud.js:84，sim.js:50）
+F3	pass	sim.js:326	摊子分工具、运法、帮手三列（sim.js:326 起）；帮手每多一位贵 costGrowth 倍（sim.js:53）；每项写明加多少（sim.js:338）；顶部一直有已移和下一个目标（hud.js:91，hud.js:93）；大数用万、亿、兆（sim.js:451）
+F4	pass	sim.js:142	邻家小孩、偃师机关人、巨鳌、龙伯国巨人各自往返（sim.js:142 起），挑着土时身上画出土（index.html:179）；路上人数超过路能容的就变慢（sim.js:394）并立起“堵”牌（index.html:209）；修路后能容更多人，牌子撤掉（sim.js:331）
+F5	pass	hud.js:174	三个子孙头顶标着“机器人”（hud.js:174），左下角也写明；按 1/2/3 在挑担、垦壤、叩石之间换（index.html:325）；垦壤往土堆里加土、挑担的先取土堆（sim.js:213，sim.js:219）
+F6	pass	sim.js:346	传位按钮写着传前传后的祖传加成倍数（sim.js:346）；传位规则在 sim.js:366；重新打开会说“你不在的 N 分钟里，一家人又挑了多少担”（sim.js:488）
+F7	pass	sim.js:14	智叟的话按里程碑一句比一句短，最后亡以应（sim.js:14，sim.js:411）；惶恐满了进结局（sim.js:435），夸娥氏二子落下把两座山背走（index.html:193，index.html:219）。结局没有截图
+M1	pass	sim.js:88	晨雾（world.js:233）；开局一只箕畚、三个机器人子孙在山脚（sim.js:88）；挖的土飞起、进筐（sim.js:296）；倒海水面起圈（world.js:335）；第一担后智叟冷笑（sim.js:312）；扁担 3 功，第一趟加子孙挑回的就够；50 秒时京城氏遗男来帮忙（sim.js:402），自己往返，山的高度随之下降
+C1	not_assessed	sim.js:42	没有失败；碎石、青石要铁锸、锤凿，石头上写明（hud.js:137）；满十年可传位（sim.js:51）。但“第 2–3 分钟”“第 6–8 分钟”这些时间点要看实际玩的节奏，截图和代码都证明不了，要你玩过才知道

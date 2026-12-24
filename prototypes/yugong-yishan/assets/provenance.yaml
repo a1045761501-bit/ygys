@@ -11,8 +11,54 @@
 #   placeholder: true         # until it is replaced; leave the line out otherwise
 - path: vendor/three.js
   origin: licensed
-  source: {product: three.js, version: "0.186.1", url: https://threejs.org}
+  source: {product: three.js, version: "0.186.1", url: "https://threejs.org"}
   licence: {id: MIT}
   tool: "esbuild 0.28.2, one plain script for play from a file"
   date: 2026-12-21
   ships: true
+- path: assets/models.js
+  origin: code
+  source: {vendor: "本项目 Blender 脚本生成", product: "愚公移山第二轮网格、刚体关节、顶点遮蔽与内嵌 PNG 图集"}
+  tool: "Blender 5.3.1 / Cycles CPU, blender/build.py"
+  date: 2026-12-24
+  ships: true
+
+# Local Blender outputs regenerated with the model bundle, outside the game.
+- &preview
+  path: ../../.scratch/codex/r2/atlas.png
+  origin: code
+  source: {vendor: "本项目 Blender 脚本生成"}
+  tool: "Blender 5.3.1 / Cycles CPU, blender/build.py"
+  date: 2026-12-24
+  ships: false
+- {<<: *preview, path: ../../.scratch/codex/r2/yugong.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/son.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/kid.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/giant.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/zhisou.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/god.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/kuae.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/bot.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/turtle.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/jiben.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/biandan.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/hoe.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/cart.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/bigcart.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/heap.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/boat.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/house.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/hut.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/stall.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/pier.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/dock.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/jam.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/rock.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/pile.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/pine.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/grass.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/bush.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/bamboo.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/hands.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/figures.png}
+- {<<: *preview, path: ../../.scratch/codex/r2/triangles.json}
